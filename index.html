@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xgo Wi-Fi Security Checker — v1000.0</title>
+<meta name="description" content="Original defensive Wi-Fi security checker by Xgo. Spot fake networks, secure your own router, check password strength locally. Demo only — no real scanning.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--panel:#12121c;--panel2:#171726;--line:#2a2a3d;--red:#ff2b2b;--red2:#ff5a5a;--accent:#ff2b2b;--accent2:#ff5a5a;--text:#e8e8f0;--muted:#9a9ab0;--green:#2ee66b;--amber:#ffb020;--cyan:#35d3ff;--fs:15px}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs);line-height:1.55;padding-left:64px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+header{padding:22px 0 8px;text-align:center}
+.logo{font-size:clamp(26px,8vw,44px);font-weight:800;letter-spacing:3px;color:var(--accent);text-shadow:0 0 18px rgba(255,43,43,.35)}
+.logo span{color:var(--text)}
+.tag{color:var(--muted);font-size:13px;margin-top:4px}
+.badge{display:inline-block;margin-top:10px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;font-size:12px;letter-spacing:1px}
+.term{background:#050508;border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;font-size:13px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.term .p{color:var(--green)} .term .r{color:var(--accent2)} .term .c{color:var(--cyan)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.card h2{font-size:18px;color:var(--accent2);margin-bottom:6px}
+.card h3{font-size:15px;margin:16px 0 4px}
+.card p,.card li{color:#d6d6e4}
+ul,ol{padding-left:20px;margin:8px 0}
+li{margin:6px 0}
+.muted{color:var(--muted);font-size:13px}
+.warn{border-left:4px solid var(--amber);background:rgba(255,176,32,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.good{border-left:4px solid var(--green);background:rgba(46,230,107,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.check{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;cursor:pointer;width:100%;text-align:left;color:var(--text);font:inherit}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto;margin-top:2px}
+.check b{display:block}.check small{color:var(--muted)}
+.check.done{border-color:var(--green)}.check.done b{color:var(--green)}
+.score{font-size:40px;font-weight:800;color:var(--accent2);text-align:center}
+.bar{height:14px;background:#222233;border-radius:999px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));transition:width .3s}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.small{min-height:40px;padding:8px 12px;font-size:13px}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--accent2)}
+.stat small{color:var(--muted)}
+input[type=password],input[type=text],select{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#050508;color:var(--text);font:inherit;margin:6px 0}
+label{font-weight:700}
+.net,.item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;flex-wrap:wrap}
+.net b,.item b{word-break:break-all}
+.pill{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.safe{color:var(--green);border-color:var(--green)}
+.pill.risk{color:var(--amber);border-color:var(--amber)}
+.pill.fake{color:#fff;background:var(--red);border-color:var(--red)}
+.quiz-opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;margin:8px 0;font:inherit;cursor:pointer;min-height:48px}
+.quiz-opt.right{border-color:var(--green);color:var(--green)}
+.quiz-opt.wrong{border-color:var(--red);color:var(--red2)}
+pre.report{white-space:pre-wrap;word-break:break-word;background:#050508;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;margin:12px 0}
+nav{position:fixed;left:0;top:0;bottom:0;width:64px;background:rgba(10,10,15,.97);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;z-index:10;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:0 0 auto;width:100%;min-height:60px;background:none;border:0;border-left:3px solid transparent;color:var(--muted);font:inherit;font-size:10px;line-height:1.2;padding:8px 2px;cursor:pointer;word-break:break-word}
+nav button.active{color:var(--accent2);border-left-color:var(--accent);background:rgba(255,43,43,.10)}
+nav button span{display:block;font-size:20px;line-height:1.25;margin-bottom:2px}
+section{display:none}section.active{display:block}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 14px}
+@media(max-width:420px){.card{padding:14px}.grid{grid-template-columns:1fr 1fr}}
+@media print{nav,.btn,header .badge{display:none!important}body{padding:0;background:#fff;color:#000}section{display:none!important}#page-report{display:block!important}.card{border:0;background:#fff;color:#000}.card p,.card li{color:#000}pre.report{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">XGO<span> WI-FI</span></div>
+  <div class="tag">Wi-Fi Security Checker · v1000.0 · Defensive only</div>
+  <div class="badge">DEMO — NO REAL SCANNING</div>
+</header>
+<div class="term" id="term" aria-live="polite"><span class="p">xgo@home:~$</span> wifi-check --defensive --v1000
+<span class="c">[ok]</span> Dashboard, quiz, devices, report and settings loaded
+<span class="c">[ok]</span> Router checklist + password checker ready
+<span class="r">[demo]</span> No real network access. Nothing is scanned, captured or sent anywhere.</div>
+
+<section id="page-home" class="active">
+  <div class="card">
+    <h2>Security score dashboard</h2>
+    <p class="muted">Your overall score combines your router checklist (60%), your last password test score (25%) and the fake-network quiz (15%). Only scores are saved on this device — never your password.</p>
+    <div class="score" id="overallNum">0%</div>
+    <div class="bar"><i id="overallBar"></i></div>
+    <p class="muted" id="overallText" style="text-align:center">Start with the router checklist.</p>
+    <div class="grid">
+      <div class="stat"><b id="statRouter">0%</b><small>Router checklist</small></div>
+      <div class="stat"><b id="statPassword">—</b><small>Password test</small></div>
+      <div class="stat"><b id="statQuiz">—</b><small>Fake-spotting quiz</small></div>
+      <div class="stat"><b id="statDevices">0</b><small>Devices listed</small></div>
+    </div>
+    <div class="warn"><b>Golden rule:</b> your real router never needs you to re-type your Wi-Fi password into a web page after a sudden disconnect. If a page asks for that, stop and disconnect.</div>
+    <div class="row">
+      <button class="btn" data-go="router">Secure my router</button>
+      <button class="btn ghost" data-go="spot">Spot a fake + quiz</button>
+      <button class="btn ghost" data-go="report">My report</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Demo networks</h2>
+    <p class="muted">DEMO DATA ONLY — invented examples to learn from. This app does not scan real networks.</p>
+    <div id="demoNets"></div>
+    <p class="muted">Notice the trap: two networks with the same name, and the copy is open (no padlock) with a stronger signal. That is the classic fake.</p>
+  </div>
+</section>
+
+<section id="page-spot">
+  <div class="card">
+    <h2>Spot a fake / evil-twin network</h2>
+    <ul>
+      <li><b>Duplicate name</b> — the same Wi-Fi name appears twice in your list.</li>
+      <li><b>Sudden disconnect, then a password prompt</b> — you get kicked off, reconnect, and a page asks for your Wi-Fi password.</li>
+      <li><b>Open copy</b> — your network normally has a padlock, but a same-name network has none.</li>
+      <li><b>Wrong login page</b> — spelling mistakes, odd logos, a rushed page, or a web address that is not your router or venue.</li>
+      <li><b>Too good to be true</b> — “Free super-fast Wi-Fi!!!” or a name almost like the real one (extra spaces, swapped letters, a trailing space).</li>
+      <li><b>Signal jumps</b> — a weak network suddenly becomes full strength in the same spot.</li>
+      <li><b>Asks for more than it should</b> — a café login that wants your email password, bank details or card number is a red flag.</li>
+      <li><b>Certificate warning</b> — your browser warns the connection is not private right after joining. Leave.</li>
+    </ul>
+    <div class="good"><b>Safe habit:</b> confirm the exact network name with staff, prefer mobile data for banking, and use a VPN on public Wi-Fi.</div>
+    <button class="btn" data-go="help">I think I connected to a fake</button>
+  </div>
+  <div class="card">
+    <h2>Fake-spotting quiz</h2>
+    <p class="muted" id="quizProgress">Question 1 of 6 · Score 0</p>
+    <h3 id="quizQ"></h3>
+    <div id="quizOpts"></div>
+    <p id="quizFeedback" aria-live="polite"></p>
+    <div class="row"><button class="btn ghost" id="quizRestart">Restart quiz</button></div>
+  </div>
+</section>
+
+<section id="page-router">
+  <div class="card">
+    <h2>Your router checklist</h2>
+    <p class="muted">Tick each one you have done on your own router. Saved on this device only.</p>
+    <div class="score" id="scoreNum">0%</div>
+    <div class="bar"><i id="scoreBar"></i></div>
+    <p class="muted" id="scoreText" style="text-align:center">0 of 7 done</p>
+    <div id="checks"></div>
+    <div class="row">
+      <button class="btn" id="saveSnapshotBtn">Save score snapshot</button>
+      <button class="btn ghost" id="resetBtn">Reset checklist</button>
+      <button class="btn ghost" data-go="password">Check my password</button>
+    </div>
+    <p class="muted" id="snapshotMsg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>Router setup steps</h2>
+    <p class="muted">Generic steps — menus differ by brand and firmware. Always follow your router's own manual or provider app, and never type your admin password into a page you reached from a search ad.</p>
+    <label for="brandSel">Choose your router type</label>
+    <select id="brandSel">
+      <option value="generic">Generic / not sure</option>
+      <option value="provider">Internet provider router (e.g. Telstra, Optus, TPG, iiNet)</option>
+      <option value="tplink">TP-Link style</option>
+      <option value="netgear">Netgear style</option>
+      <option value="asus">ASUS style</option>
+    </select>
+    <ol id="brandSteps"></ol>
+  </div>
+  <div class="card">
+    <h2>WPA3 transition guide</h2>
+    <ol>
+      <li><b>Check support:</b> newer phones, laptops and routers support WPA3. Older smart gadgets may only know WPA2.</li>
+      <li><b>Use transition mode first:</b> if your router offers “WPA2/WPA3” mixed mode, start there so older devices keep working.</li>
+      <li><b>Test everything:</b> reconnect phones, TV, printer and smart gadgets. Note anything that drops off.</li>
+      <li><b>Move stragglers:</b> put WPA2-only gadgets on the guest network, then switch the main network to WPA3-only when you can.</li>
+      <li><b>Keep the password strong:</b> WPA3 helps, but a short or reused password is still weak. Use 14+ characters.</li>
+      <li><b>Update firmware</b> before and after the change, and restart the router once.</li>
+    </ol>
+    <div class="warn">If a device will not connect after switching, do not drop back to Open or WEP. Use WPA2/WPA3 transition mode instead.</div>
+  </div>
+</section>
+
+<section id="page-password">
+  <div class="card">
+    <h2>Password strength checker</h2>
+    <p class="muted">Local only — what you type stays in this page. Nothing is sent, saved or logged. Only the score (0–5) is kept for your dashboard. Still, use a test password like the one you plan to set, not your banking password.</p>
+    <label for="pw">Test a Wi-Fi password</label>
+    <input type="password" id="pw" autocomplete="off" placeholder="Type a test password…">
+    <div class="bar"><i id="pwBar"></i></div>
+    <p id="pwResult" aria-live="polite">Start typing to see the strength.</p>
+    <ul id="pwTips"></ul>
+    <div class="row">
+      <button class="btn" id="showBtn">Show / hide</button>
+      <button class="btn ghost" id="clearBtn">Clear</button>
+    </div>
+    <h3>What makes a good Wi-Fi password?</h3>
+    <ul>
+      <li>At least 14 characters — a passphrase of 4+ random words works well.</li>
+      <li>Unique: never reuse your email, banking or router-admin password.</li>
+      <li>Not your address, phone number, pet name or the router's default printed password.</li>
+      <li>Change it if you ever typed it into a suspicious page, or when a housemate moves out.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="page-devices">
+  <div class="card">
+    <h2>Device inventory checklist</h2>
+    <p class="muted">List the devices that should be on your home Wi-Fi. If your router app ever shows a device you do not recognise, change your Wi-Fi password and reconnect only your own devices. This list is saved on this device only — it does not scan anything.</p>
+    <label for="devName">Device name</label>
+    <input type="text" id="devName" placeholder="e.g. Joel's phone">
+    <label for="devType">Type</label>
+    <select id="devType">
+      <option>Phone</option><option>Laptop / computer</option><option>TV / streaming</option>
+      <option>Printer</option><option>Smart home gadget</option><option>Games console</option><option>Other</option>
+    </select>
+    <div class="row"><button class="btn" id="addDeviceBtn">Add device</button></div>
+    <div id="deviceList"></div>
+    <h3>Monthly device tidy-up</h3>
+    <ul>
+      <li>Remove devices you no longer own from this list.</li>
+      <li>Update phones, laptops and smart gadgets.</li>
+      <li>Move visitors and smart gadgets to the guest network.</li>
+      <li>Check your router app for unknown devices.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="page-report">
+  <div class="card">
+    <h2>My security report</h2>
+    <p class="muted">Built from your checklist, password score, quiz and device list on this device. Print it, copy it, or download it as a text file.</p>
+    <pre class="report" id="reportText"></pre>
+    <div class="row">
+      <button class="btn" id="refreshReportBtn">Refresh report</button>
+      <button class="btn ghost" id="copyReportBtn">Copy report</button>
+      <button class="btn ghost" id="downloadReportBtn">Download .txt</button>
+      <button class="btn ghost" id="printReportBtn">Print report</button>
+    </div>
+    <p class="muted" id="reportMsg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>Score history</h2>
+    <p class="muted">Snapshots you saved from the router page. Saved on this device only.</p>
+    <div id="historyList"></div>
+    <div class="row"><button class="btn ghost" id="clearHistoryBtn">Clear history</button></div>
+  </div>
+  <div class="card">
+    <h2>Weekly / monthly summary</h2>
+    <p class="muted">DEMO SUMMARY — based only on snapshots saved in this app, not real network monitoring.</p>
+    <div id="summaryBox"></div>
+  </div>
+</section>
+
+<section id="page-settings">
+  <div class="card">
+    <h2>Settings</h2>
+    <p class="muted">Saved on this device only.</p>
+    <label for="accentSel">Theme accent</label>
+    <select id="accentSel">
+      <option value="red">Xgo red</option><option value="cyan">Cyan</option>
+      <option value="green">Green</option><option value="amber">Amber</option>
+    </select>
+    <label for="fontSel">Font size</label>
+    <select id="fontSel">
+      <option value="14">Small</option><option value="15">Medium</option><option value="17">Large</option>
+    </select>
+    <div class="row"><button class="btn ghost" id="resetSettingsBtn">Reset settings</button></div>
+    <p class="muted" id="settingsMsg" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="page-help">
+  <div class="card">
+    <h2>If you connected to a fake network</h2>
+    <ol>
+      <li><b>Disconnect straight away</b> and “forget” that network in your Wi-Fi settings.</li>
+      <li><b>Change your real Wi-Fi password</b> from a trusted device on mobile data or your real network — especially if you typed it into a page.</li>
+      <li><b>Change any other password you typed</b> while connected (email first, then banking), and turn on two-factor authentication.</li>
+      <li><b>Check your accounts</b> for logins or transactions you do not recognise.</li>
+      <li><b>Tell the venue</b> (café, hotel, airport) so they can warn others.</li>
+      <li>If money is involved, <b>call your bank</b> on the number on your card.</li>
+      <li>In Australia you can also report scams to <b>Scamwatch</b> and get cyber help from <b>cyber.gov.au</b> — type those addresses yourself, do not follow links from a suspicious page.</li>
+    </ol>
+    <div class="warn">Do not try to “hack back” or confront anyone. Disconnect, change passwords, and report it — that is the safe, legal way.</div>
+    <button class="btn" data-go="router">Now secure my router</button>
+  </div>
+</section>
+
+<section id="page-about">
+  <div class="card">
+    <h2>About &amp; honest limits</h2>
+    <p>Xgo Wi-Fi Security Checker v1000.0 — an original defensive guide, checklist, quiz and report tool.</p>
+    <ul>
+      <li>Demo only: the network list and summaries are invented or based on your own saved ticks. This app does <b>not</b> scan real Wi-Fi networks.</li>
+      <li>No real network access, no hacking, no password capture, no deauthentication, nothing offensive.</li>
+      <li>The password checker runs locally in your browser; only its score is kept, never the password.</li>
+      <li>Checklist, history, devices and settings are saved in this browser's local storage only.</li>
+      <li>Router steps are generic guidance — menus differ. Follow your router manual or provider.</li>
+      <li>General guidance only — for serious concerns, contact your internet provider or a qualified technician.</li>
+    </ul>
+    <p class="muted">Suggested price: US$19. © 2026 Joel Garland / Xgo — All rights reserved.</p>
+  </div>
+</section>
+
+<footer>© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.<br>Defensive demo only — no real scanning or network access.</footer>
+</div>
+
+<nav id="sideNav" aria-label="Pages">
+  <button data-go="home" class="active"><span>⌂</span>Home</button>
+  <button data-go="spot"><span>◎</span>Spot fake</button>
+  <button data-go="router"><span>✓</span>Router</button>
+  <button data-go="password"><span>🔑</span>Password</button>
+  <button data-go="devices"><span>▣</span>Devices</button>
+  <button data-go="report"><span>▤</span>Report</button>
+  <button data-go="settings"><span>⚙</span>Settings</button>
+  <button data-go="help"><span>!</span>Help</button>
+  <button data-go="about"><span>i</span>About</button>
+</nav>
+
+<script>
+"use strict";
+var DEMO_NETS=[
+ {name:"HomeWiFi",lock:"WPA3 · padlock",signal:"▂▄▆_",tag:"Looks normal",cls:"safe"},
+ {name:"HomeWiFi",lock:"Open · no padlock",signal:"▂▄▆█",tag:"Possible fake — same name, open",cls:"fake"},
+ {name:"Cafe_Guest",lock:"Open · no padlock",signal:"▂▄__",tag:"Public — use care",cls:"risk"},
+ {name:"Telstra-A1B2",lock:"WPA2 · padlock",signal:"▂___",tag:"Looks normal",cls:"safe"},
+ {name:"FREE_WIFI_FAST!!!",lock:"Open · no padlock",signal:"▂▄▆█",tag:"Suspicious name",cls:"risk"}
+];
+var CHECKS=[
+ ["WPA2 or WPA3 turned on","In router Wi-Fi settings, choose WPA3 if offered, otherwise WPA2. Never WEP or Open for your home network."],
+ ["Strong, unique Wi-Fi password","14+ characters or a 4-word passphrase. Not the default printed on the router."],
+ ["WPS turned off","WPS push-button/PIN can be abused. Turn it off in advanced Wi-Fi settings."],
+ ["Router firmware up to date","Check for updates in the router app/admin page and install them."],
+ ["Router admin password changed","The admin login is different from Wi-Fi. Change it from the default and store it safely."],
+ ["Guest network for visitors","Visitors and smart gadgets go on the guest network, away from your main devices."],
+ ["Remote management turned off","Nobody should be able to manage your router from the internet. Keep it off."]
+];
+var QUIZ=[
+ {q:"You see two networks called HomeWiFi. One has a padlock, one is open and stronger. What is safest?",
+  opts:["Join the stronger open one","Join neither until you check — the open copy may be a fake","Join both and compare speeds"],a:1,
+  why:"A same-name open copy is the classic evil-twin trap."},
+ {q:"You get kicked off café Wi-Fi, reconnect, and a page asks for your Wi-Fi password. What do you do?",
+  opts:["Type it quickly so you get back online","Disconnect and forget the network — do not type it","Type a wrong password to test it"],a:1,
+  why:"A real network does not need your Wi-Fi password typed into a web page."},
+ {q:"Which home Wi-Fi setting is safest?",
+  opts:["Open, so guests connect easily","WEP with a short password","WPA3, or WPA2 if WPA3 is not offered"],a:2,
+  why:"WPA3 is best, WPA2 is acceptable, Open and WEP are not."},
+ {q:"A network called FREE_WIFI_FAST!!! appears at the airport. Best move?",
+  opts:["Join it for banking","Ask staff for the exact official network name first","Join it if the signal is full"],a:1,
+  why:"Too-good names are a warning sign. Confirm the exact name with staff."},
+ {q:"You typed your email password while on a network you now suspect was fake. First step?",
+  opts:["Wait and see","Change that password on mobile data and turn on two-factor authentication","Tell the person running it to stop"],a:1,
+  why:"Change it from a trusted connection, email first, then banking."},
+ {q:"Your smart TV only supports WPA2, but your router offers WPA3. Best setup?",
+  opts:["Turn security off so everything connects","Use WPA2/WPA3 transition mode, or put the TV on the guest network","Use WEP for the TV"],a:1,
+  why:"Transition mode or the guest network keeps older gadgets working safely."}
+];
+var BRAND_STEPS={
+ generic:["Connect to your own Wi-Fi, then open your router app or the admin address printed on the router sticker.","Sign in with the admin login (different from Wi-Fi) and change it if it is still the default.","Find Wi-Fi / Wireless settings. Set security to WPA3, or WPA2/WPA3 transition, and set a strong unique password.","Turn WPS off in advanced wireless settings.","Turn remote management / remote access off.","Turn on the guest network for visitors and smart gadgets.","Check for firmware updates, install them, and restart the router."],
+ provider:["Open your provider's app or account page — most provider routers are managed there.","Look for Wi-Fi settings, then security mode. Choose WPA3 or WPA2/WPA3 if offered.","Change the Wi-Fi password from the printed default to a strong passphrase.","Look for WPS and remote access options and turn both off if present.","Enable the guest network if your plan/router supports it.","Accept firmware updates when the provider offers them — do not unplug during an update.","If a setting is missing, call your provider and ask them to walk you through it."],
+ tplink:["Open the Tether app or the router admin page shown on the sticker.","Go to Wireless settings and set security to WPA3 or WPA2/WPA3.","Set a strong Wi-Fi password, different from the admin password.","In advanced wireless settings, turn WPS off.","In system / administration settings, turn remote management off and check firmware.","Enable the guest network for visitors and gadgets."],
+ netgear:["Open the Nighthawk app or the router admin page shown on the sticker.","Go to Wi-Fi settings and set security to WPA3 or WPA2/WPA3.","Set a strong Wi-Fi password, different from the admin password.","In advanced settings, turn WPS off.","Turn remote management off and check for firmware updates.","Enable the guest network for visitors and gadgets."],
+ asus:["Open the ASUS Router app or the router admin page shown on the sticker.","Go to Wireless settings and set authentication to WPA3 or WPA2/WPA3.","Set a strong Wi-Fi password, different from the admin password.","In wireless professional settings, turn WPS off.","In administration settings, turn remote access off and check firmware.","Enable a guest network for visitors and gadgets."]
+};
+function el(id){return document.getElementById(id)}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function read(k,f){try{var v=JSON.parse(localStorage.getItem(k));return v===null||v===undefined?f:v}catch(e){return f}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function go(page){
+  document.querySelectorAll("section").forEach(function(s){s.classList.toggle("active",s.id==="page-"+page)});
+  document.querySelectorAll("#sideNav button").forEach(function(b){b.classList.toggle("active",b.dataset.go===page)});
+  var activeBtn=document.querySelector("#sideNav button.active");
+  if(activeBtn&&activeBtn.scrollIntoView){try{activeBtn.scrollIntoView({block:"nearest"})}catch(e){}}
+  if(page==="report")renderReport();
+  try{window.scrollTo(0,0)}catch(e){}
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
+
+el("demoNets").innerHTML=DEMO_NETS.map(function(n){
+  return '<div class="net"><div><b>'+n.name+'</b><br><small class="muted">'+n.lock+' · signal '+n.signal+'</small></div><span class="pill '+n.cls+'">'+n.tag+'</span></div>';
+}).join("");
+
+var routerPct=0, pwScoreSaved=read("xgoWifiPwScore",null), quizBest=read("xgoWifiQuizBest",null);
+var saved=read("xgoWifiChecks",[]);
+el("checks").innerHTML=CHECKS.map(function(c,i){
+  return '<label class="check'+(saved[i]?" done":"")+'"><input type="checkbox" data-i="'+i+'"'+(saved[i]?" checked":"")+'><span><b>'+c[0]+'</b><small>'+c[1]+'</small></span></label>';
+}).join("");
+function overall(){
+  var pw=pwScoreSaved===null?0:pwScoreSaved/5*100;
+  var qz=quizBest===null?0:quizBest/QUIZ.length*100;
+  return Math.round(routerPct*0.6+pw*0.25+qz*0.15);
+}
+function renderDashboard(){
+  var o=overall();
+  el("overallNum").textContent=o+"%";el("overallBar").style.width=o+"%";
+  el("overallText").textContent=o>=90?"Excellent — keep firmware and passwords fresh.":o>=70?"Strong. A few more ticks will lock it down.":o>=40?"Good start — finish the router checklist next.":"Start with WPA2/WPA3 and a strong password.";
+  el("statRouter").textContent=routerPct+"%";
+  el("statPassword").textContent=pwScoreSaved===null?"—":pwScoreSaved+"/5";
+  el("statQuiz").textContent=quizBest===null?"—":quizBest+"/"+QUIZ.length;
+  el("statDevices").textContent=(typeof devices!=="undefined"&&devices)?devices.length:0;
+}
+function updateScore(){
+  var boxes=document.querySelectorAll("#checks input"),done=0,state=[];
+  boxes.forEach(function(b){state.push(b.checked);if(b.checked)done++;b.closest(".check").classList.toggle("done",b.checked)});
+  routerPct=Math.round(done/boxes.length*100);
+  el("scoreNum").textContent=routerPct+"%";el("scoreBar").style.width=routerPct+"%";
+  el("scoreText").textContent=done+" of "+boxes.length+" done"+(routerPct===100?" — router locked down. Nice work!":routerPct>=70?" — nearly there.":routerPct>=40?" — good start, keep going.":" — start with WPA2/WPA3 and a strong password.");
+  store("xgoWifiChecks",state);renderDashboard();return routerPct;
+}
+document.querySelectorAll("#checks input").forEach(function(b){b.addEventListener("change",updateScore)});
+el("resetBtn").addEventListener("click",function(){
+  document.querySelectorAll("#checks input").forEach(function(b){b.checked=false});updateScore();
+});
+
+/* history */
+var scoreHistory=read("xgoWifiHistory",[]);
+function renderHistory(){
+  el("historyList").innerHTML=scoreHistory.length?scoreHistory.slice().reverse().map(function(h){
+    return '<div class="item"><div><b>'+esc(h.date)+'</b><br><small class="muted">Router '+h.router+'% · Overall '+h.overall+'%</small></div><span class="pill safe">'+h.overall+'%</span></div>';
+  }).join(""):'<p class="muted">No snapshots yet. Tick your checklist, then tap “Save score snapshot” on the Router page.</p>';
+  var box=el("summaryBox");
+  if(!scoreHistory.length){
+    box.innerHTML='<p>Demo example only: a household that saved weekly snapshots might go 40% → 65% → 85% over a month as they tick off WPA3, WPS off and firmware updates.</p><p class="muted">Save your first snapshot to start your own weekly / monthly summary.</p>';
+  }else{
+    var first=scoreHistory[0],last=scoreHistory[scoreHistory.length-1],diff=last.overall-first.overall;
+    box.innerHTML='<div class="grid"><div class="stat"><b>'+scoreHistory.length+'</b><small>Snapshots saved</small></div>'+
+    '<div class="stat"><b>'+last.overall+'%</b><small>Latest overall</small></div>'+
+    '<div class="stat"><b>'+(diff>=0?"+":"")+diff+'%</b><small>Change since first snapshot</small></div>'+
+    '<div class="stat"><b>'+esc(last.date)+'</b><small>Last saved</small></div></div>'+
+    '<p class="muted">Weekly tip: save one snapshot a week. Monthly tip: re-check firmware, unknown devices and guest-network use.</p>';
+  }
+}
+el("saveSnapshotBtn").addEventListener("click",function(){
+  var d=new Date(),date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  scoreHistory.push({date:date,router:routerPct,overall:overall()});
+  if(scoreHistory.length>60)scoreHistory=scoreHistory.slice(-60);
+  store("xgoWifiHistory",scoreHistory);renderHistory();
+  el("snapshotMsg").textContent="Snapshot saved: overall "+overall()+"% on "+date+". See it on the Report page.";
+});
+el("clearHistoryBtn").addEventListener("click",function(){scoreHistory=[];store("xgoWifiHistory",scoreHistory);renderHistory()});
+
+/* brand steps */
+function renderBrand(){
+  var steps=BRAND_STEPS[el("brandSel").value]||BRAND_STEPS.generic;
+  el("brandSteps").innerHTML=steps.map(function(s){return "<li>"+esc(s)+"</li>"}).join("");
+}
+el("brandSel").addEventListener("change",renderBrand);renderBrand();
+
+/* password */
+function passwordScore(pw){
+  var tips=[],score=0;
+  if(pw.length>=8)score++;else tips.push("Use at least 8 characters — 14+ is much better.");
+  if(pw.length>=14)score++;
+  if(/[a-z]/.test(pw)&&/[A-Z]/.test(pw))score++;else tips.push("Mix UPPER and lower case letters.");
+  if(/\d/.test(pw))score++;else tips.push("Add a number somewhere unexpected.");
+  if(/[^A-Za-z0-9]/.test(pw))score++;else tips.push("Add a symbol like ! ? # or -.");
+  if(/(password|1234|qwerty|letmein|wifi|admin)/i.test(pw)){score=Math.max(0,score-2);tips.push("Avoid common words like “password”, “wifi” or “1234”.");}
+  if(pw.length&&!/ /.test(pw)&&pw.length<20)tips.push("Tip: a passphrase of 4 random words is long and easy to remember.");
+  return {score:score,tips:tips};
+}
+el("pw").addEventListener("input",function(){
+  var pw=this.value;
+  if(!pw){el("pwBar").style.width="0";el("pwResult").textContent="Start typing to see the strength.";el("pwTips").innerHTML="";return}
+  var r=passwordScore(pw),labels=["Very weak","Weak","Fair","Good","Strong","Excellent"];
+  el("pwBar").style.width=(r.score/5*100)+"%";
+  el("pwResult").textContent="Strength: "+labels[r.score]+" ("+r.score+"/5) · "+pw.length+" characters";
+  el("pwTips").innerHTML=r.tips.map(function(t){return "<li>"+t+"</li>"}).join("");
+  pwScoreSaved=r.score;store("xgoWifiPwScore",pwScoreSaved);renderDashboard();
+});
+el("showBtn").addEventListener("click",function(){el("pw").type=el("pw").type==="password"?"text":"password"});
+el("clearBtn").addEventListener("click",function(){el("pw").value="";el("pw").dispatchEvent(new Event("input"))});
+
+/* quiz */
+var quizIdx=0,quizScore=0,quizAnswered=false;
+function renderQuiz(){
+  if(quizIdx>=QUIZ.length){
+    el("quizProgress").textContent="Quiz finished · Score "+quizScore+" of "+QUIZ.length;
+    el("quizQ").textContent=quizScore===QUIZ.length?"Perfect — you spot fakes like a pro.":quizScore>=4?"Great spotting. Review the signs above and try again.":"Good practice — re-read the warning signs and retry.";
+    el("quizOpts").innerHTML="";el("quizFeedback").textContent="";
+    if(quizBest===null||quizScore>quizBest){quizBest=quizScore;store("xgoWifiQuizBest",quizBest)}
+    renderDashboard();return;
+  }
+  var item=QUIZ[quizIdx];quizAnswered=false;
+  el("quizProgress").textContent="Question "+(quizIdx+1)+" of "+QUIZ.length+" · Score "+quizScore;
+  el("quizQ").textContent=item.q;el("quizFeedback").textContent="";
+  el("quizOpts").innerHTML=item.opts.map(function(o,i){return '<button class="quiz-opt" data-opt="'+i+'">'+esc(o)+'</button>'}).join("");
+  document.querySelectorAll("#quizOpts .quiz-opt").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(quizAnswered)return;quizAnswered=true;
+      var picked=Number(b.dataset.opt),right=picked===item.a;
+      if(right)quizScore++;
+      b.classList.add(right?"right":"wrong");
+      document.querySelectorAll("#quizOpts .quiz-opt").forEach(function(x){if(Number(x.dataset.opt)===item.a)x.classList.add("right")});
+      el("quizFeedback").textContent=(right?"Correct. ":"Not quite. ")+item.why;
+      el("quizProgress").textContent="Question "+(quizIdx+1)+" of "+QUIZ.length+" · Score "+quizScore;
+      setTimeout(function(){quizIdx++;renderQuiz()},1400);
+    });
+  });
+}
+el("quizRestart").addEventListener("click",function(){quizIdx=0;quizScore=0;renderQuiz()});
+renderQuiz();
+
+/* devices */
+var devices=read("xgoWifiDevices",[]);
+function renderDevices(){
+  el("deviceList").innerHTML=devices.length?devices.map(function(dv,i){
+    return '<div class="item"><div><b>'+esc(dv.name)+'</b><br><small class="muted">'+esc(dv.type)+'</small></div><button class="btn ghost small" data-del="'+i+'">Remove</button></div>';
+  }).join(""):'<p class="muted">No devices listed yet. Add your phone first.</p>';
+  document.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click",function(){devices.splice(Number(b.dataset.del),1);store("xgoWifiDevices",devices);renderDevices();renderDashboard()});
+  });
+}
+el("addDeviceBtn").addEventListener("click",function(){
+  var name=el("devName").value.trim();if(!name){el("devName").focus();return}
+  devices.push({name:name,type:el("devType").value});
+  store("xgoWifiDevices",devices);el("devName").value="";renderDevices();renderDashboard();
+});
+renderDevices();
+
+/* report */
+function buildReport(){
+  var state=read("xgoWifiChecks",[]),lines=[];
+  lines.push("Xgo Wi-Fi Security Checker — v1000.0");
+  lines.push("Defensive demo report — no real scanning was done.");
+  lines.push("");
+  lines.push("Overall security score: "+overall()+"%");
+  lines.push("Router checklist: "+routerPct+"%");
+  lines.push("Password test score: "+(pwScoreSaved===null?"not tested yet":pwScoreSaved+"/5")+" (password itself never saved)");
+  lines.push("Fake-spotting quiz best: "+(quizBest===null?"not played yet":quizBest+"/"+QUIZ.length));
+  lines.push("Devices listed: "+devices.length);
+  lines.push("");
+  lines.push("Router checklist:");
+  CHECKS.forEach(function(c,i){lines.push((state[i]?"[x] ":"[ ] ")+c[0])});
+  lines.push("");
+  lines.push("Devices that should be on my Wi-Fi:");
+  if(devices.length)devices.forEach(function(dv){lines.push("- "+dv.name+" ("+dv.type+")")});
+  else lines.push("- none listed yet");
+  lines.push("");
+  lines.push("Score history:");
+  if(scoreHistory.length)scoreHistory.forEach(function(h){lines.push("- "+h.date+": router "+h.router+"%, overall "+h.overall+"%")});
+  else lines.push("- no snapshots saved yet");
+  lines.push("");
+  lines.push("Next steps: finish any unticked checklist items, update firmware monthly,");
+  lines.push("keep visitors on the guest network, and never type your Wi-Fi password");
+  lines.push("into a web page after a sudden disconnect.");
+  lines.push("");
+  lines.push("© 2026 Joel Garland / Xgo — All rights reserved.");
+  return lines.join("\n");
+}
+function renderReport(){el("reportText").textContent=buildReport();renderHistory()}
+el("refreshReportBtn").addEventListener("click",function(){renderReport();el("reportMsg").textContent="Report refreshed."});
+el("copyReportBtn").addEventListener("click",function(){
+  var text=buildReport();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){el("reportMsg").textContent="Report copied."},function(){el("reportMsg").textContent="Copy was blocked — select the report text and copy it manually."});
+  }else el("reportMsg").textContent="Copy is not available here — select the report text and copy it manually.";
+});
+el("downloadReportBtn").addEventListener("click",function(){
+  try{
+    var blob=new Blob([buildReport()],{type:"text/plain"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="xgo-wifi-security-report.txt";document.body.appendChild(a);a.click();a.remove();
+    el("reportMsg").textContent="Report downloaded as xgo-wifi-security-report.txt.";
+  }catch(e){el("reportMsg").textContent="Download was blocked — copy the report text instead."}
+});
+el("printReportBtn").addEventListener("click",function(){renderReport();try{window.print()}catch(e){}});
+
+/* settings */
+var ACCENTS={red:["#ff2b2b","#ff5a5a"],cyan:["#0099cc","#35d3ff"],green:["#159947","#2ee66b"],amber:["#cc7a00","#ffb020"]};
+var settings=read("xgoWifiSettings",{accent:"red",font:"15"});
+function applySettings(){
+  var a=ACCENTS[settings.accent]||ACCENTS.red;
+  document.documentElement.style.setProperty("--accent",a[0]);
+  document.documentElement.style.setProperty("--accent2",a[1]);
+  document.documentElement.style.setProperty("--fs",settings.font+"px");
+  el("accentSel").value=settings.accent;el("fontSel").value=settings.font;
+  store("xgoWifiSettings",settings);
+}
+el("accentSel").addEventListener("change",function(){settings.accent=this.value;applySettings();el("settingsMsg").textContent="Accent saved."});
+el("fontSel").addEventListener("change",function(){settings.font=this.value;applySettings();el("settingsMsg").textContent="Font size saved."});
+el("resetSettingsBtn").addEventListener("click",function(){settings={accent:"red",font:"15"};applySettings();el("settingsMsg").textContent="Settings reset to Xgo red, medium font."});
+applySettings();
+updateScore();renderHistory();renderReport();
+window.__xgo={go:go,passwordScore:passwordScore,updateScore:updateScore,overall:overall,buildReport:buildReport,DEMO_NETS:DEMO_NETS,CHECKS:CHECKS,QUIZ:QUIZ};
+</script>
+</body>
+</html>
